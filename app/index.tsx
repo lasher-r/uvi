@@ -58,7 +58,29 @@ export default function UvIndexScreen() {
     return forecast.reduce((max, item) => (item.uv > max.uv ? item : max), forecast[0]);
   }, [forecast]);
 
-  const nextHours = useMemo(() => forecast.slice(0, 6), [forecast]);
+  // const nextHours = useMemo(() => forecast.slice(0, 6), [forecast]);
+const nextHours = useMemo(() => {
+  if (!forecast.length || !current?.uv_time) {
+    return forecast.slice(0, 6);
+  }
+
+  const currentDate = new Date(current.uv_time);
+  currentDate.setMinutes(0, 0, 0);
+  const currentHourMs = currentDate.getTime();
+
+  const startIndex = forecast.findIndex((point) => {
+    const pointDate = new Date(point.uv_time);
+    pointDate.setMinutes(0, 0, 0);
+    return pointDate.getTime() === currentHourMs;
+  });
+
+  if (startIndex === -1) {
+    return forecast.slice(0, 6);
+  }
+
+  return forecast.slice(startIndex, Math.min(startIndex + 7, forecast.length));
+}, [forecast, current?.uv_time]);
+
 
   const loadData = useCallback(async (isRefresh = false) => {
     try {
