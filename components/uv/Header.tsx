@@ -1,11 +1,15 @@
+// components/uv/Header.tsx
+
 import { Ionicons } from '@expo/vector-icons';
 import React from 'react';
 import { Pressable, Text, View } from 'react-native';
 
+import type { UvStyles } from './styles';
+
 type Props = {
   label?: string | null;
   onRefresh: () => void;
-  styles: any;
+  styles: UvStyles;
 };
 
 export default function Header({ label, onRefresh, styles }: Props) {

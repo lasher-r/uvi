@@ -1,3 +1,5 @@
+// app/index.tsx
+
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { BlurView } from 'expo-blur';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -35,6 +37,8 @@ import Header from '../components/uv/Header';
 import HeroCard from '../components/uv/HeroCard';
 import SmallCards from '../components/uv/SmallCards';
 
+import type { CurrentUvResponse, ForecastPoint, ForecastResponse, LocationCoords } from '../components/uv/types';
+
 Notifications.setNotificationHandler({
   handleNotification: async () => ({
     shouldShowBanner: true,
@@ -43,58 +47,6 @@ Notifications.setNotificationHandler({
     shouldSetBadge: false,
   }),
 });
-
-type CurrentUvResponse = {
-  result: {
-    uv: number;
-    uv_time: string;
-    uv_max?: number;
-    uv_max_time?: string;
-    ozone?: number;
-    ozone_time?: string;
-    safe_exposure_time?: {
-      st1?: number | null;
-      st2?: number | null;
-      st3?: number | null;
-      st4?: number | null;
-      st5?: number | null;
-      st6?: number | null;
-    };
-    sun_info?: {
-      sun_times?: {
-        sunrise?: string;
-        sunset?: string;
-        solarNoon?: string;
-        goldenHour?: string;
-        goldenHourEnd?: string;
-      };
-      sun_position?: {
-        azimuth?: number;
-        altitude?: number;
-      };
-    };
-  };
-};
-
-type ForecastPoint = {
-  uv: number;
-  uv_time: string;
-  sun_position?: {
-    azimuth?: number;
-    altitude?: number;
-  };
-};
-
-type ForecastResponse = {
-  result: ForecastPoint[];
-};
-
-type LocationCoords = {
-  latitude: number;
-  longitude: number;
-  altitude: number;
-  label: string;
-};
 
 const FALLBACK_LOCATION: LocationCoords = {
   latitude: 40.42,
@@ -127,7 +79,7 @@ export default function UvIndexScreen() {
     return forecast.reduce((max, item) => (item.uv > max.uv ? item : max), forecast[0]);
   }, [forecast]);
 
-  const nextThree = useMemo(() => forecast.slice(0, 6), [forecast]);
+  const nextHours = useMemo(() => forecast.slice(0, 6), [forecast]);
 
   const loadData = useCallback(async (isRefresh = false) => {
     try {
@@ -332,7 +284,7 @@ export default function UvIndexScreen() {
 
             <SmallCards peakForecast={peakForecast} current={current} formatLocalTime={formatLocalTime} styles={styles} />
 
-            <ChartCard nextThree={nextThree} uv={uv} formatShortHour={formatShortHour} styles={styles} />
+            <ChartCard nextHours={nextHours} uv={uv} formatShortHour={formatShortHour} styles={styles} />
           </>
         )}
       </ScrollView>

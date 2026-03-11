@@ -1,12 +1,16 @@
+// components/uv/SmallCards.tsx
+
 import { BlurView } from 'expo-blur';
 import React from 'react';
 import { Text, View } from 'react-native';
+
+import type { UvStyles } from './styles';
 
 type Props = {
   peakForecast?: any | null;
   current?: any | null;
   formatLocalTime: (iso?: string) => string;
-  styles: any;
+  styles: UvStyles;
 };
 
 export default function SmallCards({ peakForecast, current, formatLocalTime, styles }: Props) {

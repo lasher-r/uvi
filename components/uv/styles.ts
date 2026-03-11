@@ -1,6 +1,8 @@
+// components/uv/styles.ts
+
 import { StyleSheet } from 'react-native';
 
-export default StyleSheet.create({
+const styles = StyleSheet.create({
   container: {
     flex: 1,
   },
@@ -206,3 +208,6 @@ export default StyleSheet.create({
     fontWeight: '600',
   },
 });
+
+export type UvStyles = typeof styles;
+export default styles;

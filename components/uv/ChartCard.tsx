@@ -1,17 +1,20 @@
+// components/uv/ChartCard.tsx
+
 import { BlurView } from 'expo-blur';
 import React from 'react';
 import { Text, View } from 'react-native';
 
-type ForecastPoint = { uv: number; uv_time: string };
+import type { UvStyles } from './styles';
+import type { ForecastPoint } from './types';
 
 type Props = {
-  nextThree: ForecastPoint[];
+  nextHours: ForecastPoint[];
   uv: number;
   formatShortHour: (iso: string) => string;
-  styles: any;
+  styles: UvStyles;
 };
 
-export default function ChartCard({ nextThree, uv, formatShortHour, styles }: Props) {
+export default function ChartCard({ nextHours: nextHours, uv, formatShortHour, styles }: Props) {
   return (
     <BlurView intensity={28} tint="dark" style={styles.chartCard}>
       <View style={styles.chartHeaderRow}>
@@ -20,7 +23,7 @@ export default function ChartCard({ nextThree, uv, formatShortHour, styles }: Pr
       </View>
 
       <View style={styles.sparkRow}>
-        {nextThree.map((point, index) => {
+        {nextHours.map((point, index) => {
           const height = Math.max(10, point.uv * 22);
           const active = Math.abs(point.uv - uv) < 0.25;
 

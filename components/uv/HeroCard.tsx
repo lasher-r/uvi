@@ -1,9 +1,12 @@
+// components/uv/HeroCard.tsx
+
 import { Ionicons } from '@expo/vector-icons';
 import { BlurView } from 'expo-blur';
 import React from 'react';
 import { Pressable, Text, View } from 'react-native';
 
-type UvMeta = { label: string; advice: string };
+import type { UvStyles } from './styles';
+import type { UvMeta } from './types';
 
 type Props = {
   uvMeta: UvMeta;
@@ -15,7 +18,7 @@ type Props = {
   cancelExposureTimer: () => void;
   formatTimer: (s: number) => string;
   formatMinutes: (m?: number | null) => string;
-  styles: any;
+  styles: UvStyles;
 };
 
 export default function HeroCard({
