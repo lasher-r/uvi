@@ -25,7 +25,7 @@ export default function ChartCard({ nextHours: nextHours, uv, formatShortHour, s
       <View style={styles.sparkRow}>
         {nextHours.map((point, index) => {
           const height = Math.max(10, point.uv * 22);
-          const active = Math.abs(point.uv - uv) < 0.25;
+          const active = index === 0;
 
           return (
             <View key={`${point.uv_time}-${index}`} style={styles.sparkItem}>
