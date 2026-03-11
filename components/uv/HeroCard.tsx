@@ -13,7 +13,7 @@ type Props = {
   uv: number;
   current: any;
   timerSecondsLeft: number | null;
-  st1?: number | null;
+  lowBurnTime?: number | null;
   startExposureTimer: () => void;
   cancelExposureTimer: () => void;
   formatTimer: (s: number) => string;
@@ -26,7 +26,7 @@ export default function HeroCard({
   uv,
   current,
   timerSecondsLeft,
-  st1,
+  lowBurnTime,
   startExposureTimer,
   cancelExposureTimer,
   formatTimer,
@@ -48,7 +48,7 @@ export default function HeroCard({
           <Text style={styles.metaPillText}>
             {timerSecondsLeft != null && timerSecondsLeft > 0
               ? `Timer: ${formatTimer(timerSecondsLeft)}`
-              : `Skin type I: ${formatMinutes(st1)}`}
+              : `Skin type III: ${formatMinutes(lowBurnTime)}`}
           </Text>
         </Pressable>
 
@@ -59,7 +59,7 @@ export default function HeroCard({
       </View>
 
       <Text style={styles.heroHint}>
-        {timerSecondsLeft ? 'Tap timer to cancel' : 'Tap Skin type I to start timer'}
+        {timerSecondsLeft ? 'Tap timer to cancel' : 'Tap to start timer'}
       </Text>
     </BlurView>
   );

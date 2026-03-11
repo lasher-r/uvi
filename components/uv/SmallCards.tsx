@@ -6,7 +6,8 @@ import { Text, View } from 'react-native';
 
 import type { UvStyles } from './styles';
 
-const TIME_TO_BURN_CONSTANT = 500 / 3; // from https://www.openuv.io/dashboard?tab=4
+const TIME_TO_BURN_CONSTANT = 800 / 3; // from https://www.openuv.io/dashboard?tab=4
+const LOW_BURN_DOSE = 0.5; // 50% of the safe exposure time, in minutes, is considered a low burn dose
 
 type Props = {
   peakForecast?: any | null;
@@ -16,7 +17,7 @@ type Props = {
 };
 
 const timeToBurn = (uv: number) => {
-    return Math.round(TIME_TO_BURN_CONSTANT / uv);
+    return Math.round((TIME_TO_BURN_CONSTANT / uv) * LOW_BURN_DOSE);
 }
 
 export default function SmallCards({ peakForecast, current, formatLocalTime, styles }: Props) {

@@ -4,19 +4,19 @@ import type { CurrentUvResponse, ForecastResponse } from './types';
 
 export const mockCurrentUvResponse: CurrentUvResponse = {
   result: {
-    uv: 1.5,
-    uv_time: '2026-03-10T16:01:00.000Z', // 10:01 AM local
+    uv: 3.5,
+    uv_time: '2026-03-10T18:01:00.000Z', // 12:01 PM local
     uv_max: 4.1,
     uv_max_time: '2026-03-10T19:18:00.000Z', // 1:18 PM local
     ozone: 332.5,
     ozone_time: '2026-03-10T16:00:00.000Z',
     safe_exposure_time: {
-      st1: 110,
-      st2: 140,
-      st3: 180,
-      st4: 230,
-      st5: null,
-      st6: null,
+      st1: 48,
+      st2: 57,
+      st3: 76,
+      st4: 95,
+      st5: 152,
+      st6: 286,
     },
     sun_info: {
       sun_times: {

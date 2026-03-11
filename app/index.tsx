@@ -40,6 +40,8 @@ const FALLBACK_LOCATION: LocationCoords = {
   label: 'Fallback location',
 };
 
+const LOW_BURN_DOSE = 0.5; // 50% of the safe exposure time, in minutes, is considered a low burn dose
+
 export default function UvIndexScreen() {
   const [coords, setCoords] = useState<LocationCoords | null>(null);
   const [current, setCurrent] = useState<CurrentUvResponse['result'] | null>(null);
@@ -49,7 +51,7 @@ export default function UvIndexScreen() {
   const [error, setError] = useState<string | null>(null);
 
   const uv = current?.uv ?? 0;
-  const st1 = current?.safe_exposure_time?.st1;
+  const st3 = current?.safe_exposure_time?.st3;
   const uvMeta = useMemo(() => getUvMeta(uv), [uv]);
   const colors = useMemo(() => getBackgroundColors(uv), [uv]);
 
@@ -133,11 +135,12 @@ const nextHours = useMemo(() => {
     }
   }, []);
 
-  const { timerSecondsLeft, startExposureTimer, cancelExposureTimer } = useExposureTimer(st1);
-
   useEffect(() => {
     loadData();
   }, [loadData]);
+  
+  const lowBurnTime = st3 ? LOW_BURN_DOSE * st3 : null//LOW_BURN_DOSE * st3 : null;
+  const { timerSecondsLeft, startExposureTimer, cancelExposureTimer } = useExposureTimer(lowBurnTime);
 
   return (
     <LinearGradient colors={colors} style={styles.container}>
@@ -172,7 +175,7 @@ const nextHours = useMemo(() => {
               uv={uv}
               current={current}
               timerSecondsLeft={timerSecondsLeft}
-              st1={st1}
+              lowBurnTime={lowBurnTime}
               startExposureTimer={startExposureTimer}
               cancelExposureTimer={cancelExposureTimer}
               formatTimer={formatTimer}

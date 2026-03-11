@@ -10,7 +10,7 @@ import {
     EXPOSURE_TIMER_NOTIFICATION_ID_KEY,
 } from './helpers';
 
-export function useExposureTimer(st1?: number | null) {
+export function useExposureTimer(st3?: number | null) {
   const [timerEndTime, setTimerEndTime] = useState<number | null>(null);
   const [now, setNow] = useState(Date.now());
 
@@ -18,7 +18,7 @@ export function useExposureTimer(st1?: number | null) {
     timerEndTime != null ? Math.max(0, Math.ceil((timerEndTime - now) / 1000)) : null;
 
   const startExposureTimer = useCallback(async () => {
-    if (st1 == null || st1 <= 0) {
+    if (st3 == null || st3 <= 0) {
       Alert.alert('Timer unavailable', 'Safe exposure time is not available right now.');
       return;
     }
@@ -39,7 +39,7 @@ export function useExposureTimer(st1?: number | null) {
       return;
     }
 
-    const endTime = Date.now() + st1 * 60 * 1000;
+    const endTime = Date.now() + st3 * 60 * 1000;
 
     await cancelStoredExposureNotification();
 
@@ -60,7 +60,7 @@ export function useExposureTimer(st1?: number | null) {
 
     setTimerEndTime(endTime);
     setNow(Date.now());
-  }, [st1]);
+  }, [st3]);
 
   const cancelExposureTimer = useCallback(async () => {
     await cancelStoredExposureNotification();
