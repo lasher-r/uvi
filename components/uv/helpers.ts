@@ -2,12 +2,14 @@
 
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Notifications from 'expo-notifications';
+import { mockCurrentUvResponse, mockForecastResponse } from './mockData';
 
 export const OPENUV_API_KEY = process.env.EXPO_PUBLIC_OPENUV_API_KEY ?? '';
 export const OPENUV_BASE_URL = 'https://api.openuv.io/api/v1';
 
 export const EXPOSURE_TIMER_END_KEY = 'uv-exposure-timer-end';
 export const EXPOSURE_TIMER_NOTIFICATION_ID_KEY = 'uv-exposure-timer-notification-id';
+const USE_MOCK_UV_DATA = true;
 
 const UV_LEVELS = [
   { max: 2, label: 'Low', advice: 'Nice time to be outside.' },
@@ -69,6 +71,20 @@ export function formatTimer(secondsRemaining: number) {
 }
 
 export async function fetchOpenUv<T>(path: string, params: Record<string, string | number>) {
+  if (USE_MOCK_UV_DATA) {
+    await new Promise((resolve) => setTimeout(resolve, 500)); // Simulate network delay
+
+    if (path === '/uv') {
+      return mockCurrentUvResponse as T;
+    }
+
+    if (path === '/forecast') {
+      return mockForecastResponse as T;
+    }
+
+    throw new Error(`No mock data defined for path: ${path}`);
+  }
+  
   if (!OPENUV_API_KEY) {
     throw new Error('Missing EXPO_PUBLIC_OPENUV_API_KEY');
   }

@@ -1,35 +1,28 @@
 // app/index.tsx
 
-import AsyncStorage from '@react-native-async-storage/async-storage';
 import { BlurView } from 'expo-blur';
 import { LinearGradient } from 'expo-linear-gradient';
 import * as Location from 'expo-location';
-import * as Notifications from 'expo-notifications';
 import { StatusBar } from 'expo-status-bar';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
-  Platform,
   RefreshControl,
   ScrollView,
   Text,
-  View,
+  View
 } from 'react-native';
 
 import styles from '../components/uv/styles';
 
 import {
-  cancelStoredExposureNotification,
-  EXPOSURE_TIMER_END_KEY,
-  EXPOSURE_TIMER_NOTIFICATION_ID_KEY,
   fetchOpenUv,
   formatLocalTime,
   formatMinutes,
   formatShortHour,
   formatTimer,
   getBackgroundColors,
-  getUvMeta,
+  getUvMeta
 } from '../components/uv/helpers';
 
 import ChartCard from '../components/uv/ChartCard';
@@ -38,15 +31,7 @@ import HeroCard from '../components/uv/HeroCard';
 import SmallCards from '../components/uv/SmallCards';
 
 import type { CurrentUvResponse, ForecastPoint, ForecastResponse, LocationCoords } from '../components/uv/types';
-
-Notifications.setNotificationHandler({
-  handleNotification: async () => ({
-    shouldShowBanner: true,
-    shouldShowList: true,
-    shouldPlaySound: true,
-    shouldSetBadge: false,
-  }),
-});
+import { useExposureTimer } from '../components/uv/useExposureTimer';
 
 const FALLBACK_LOCATION: LocationCoords = {
   latitude: 40.42,
@@ -63,16 +48,10 @@ export default function UvIndexScreen() {
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const [timerEndTime, setTimerEndTime] = useState<number | null>(null);
-  const [now, setNow] = useState(Date.now());
-
   const uv = current?.uv ?? 0;
   const st1 = current?.safe_exposure_time?.st1;
   const uvMeta = useMemo(() => getUvMeta(uv), [uv]);
   const colors = useMemo(() => getBackgroundColors(uv), [uv]);
-
-  const timerSecondsLeft =
-    timerEndTime != null ? Math.max(0, Math.ceil((timerEndTime - now) / 1000)) : null;
 
   const peakForecast = useMemo(() => {
     if (!forecast.length) return null;
@@ -132,114 +111,11 @@ export default function UvIndexScreen() {
     }
   }, []);
 
-  const startExposureTimer = useCallback(async () => {
-    if (st1 == null || st1 <= 0) {
-      Alert.alert('Timer unavailable', 'Safe exposure time is not available right now.');
-      return;
-    }
-
-    const permissions = await Notifications.getPermissionsAsync();
-    let finalStatus = permissions.status;
-
-    if (finalStatus !== 'granted') {
-      const requested = await Notifications.requestPermissionsAsync();
-      finalStatus = requested.status;
-    }
-
-    if (finalStatus !== 'granted') {
-      Alert.alert(
-        'Notifications disabled',
-        'Please allow notifications so the timer can finish reliably.'
-      );
-      return;
-    }
-
-    const endTime = Date.now() + st1 * 60 * 1000;
-
-    await cancelStoredExposureNotification();
-
-    const notificationId = await Notifications.scheduleNotificationAsync({
-      content: {
-        title: 'UV timer finished',
-        body: 'Your Skin Type I exposure timer has ended.',
-        sound: true,
-      },
-      trigger: {
-        type: Notifications.SchedulableTriggerInputTypes.DATE,
-        date: new Date(endTime),
-      },
-    });
-
-    await AsyncStorage.setItem(EXPOSURE_TIMER_END_KEY, String(endTime));
-    await AsyncStorage.setItem(EXPOSURE_TIMER_NOTIFICATION_ID_KEY, notificationId);
-
-    setTimerEndTime(endTime);
-    setNow(Date.now());
-  }, [st1]);
-
-  const cancelExposureTimer = useCallback(async () => {
-    await cancelStoredExposureNotification();
-    await AsyncStorage.removeItem(EXPOSURE_TIMER_END_KEY);
-    setTimerEndTime(null);
-  }, []);
+  const { timerSecondsLeft, startExposureTimer, cancelExposureTimer } = useExposureTimer(st1);
 
   useEffect(() => {
     loadData();
   }, [loadData]);
-
-  useEffect(() => {
-    const prepareNotifications = async () => {
-      if (Platform.OS === 'android') {
-        await Notifications.setNotificationChannelAsync('default', {
-          name: 'default',
-          importance: Notifications.AndroidImportance.MAX,
-        });
-      }
-    };
-
-    prepareNotifications();
-  }, []);
-
-  useEffect(() => {
-    const restoreTimer = async () => {
-      const storedEnd = await AsyncStorage.getItem(EXPOSURE_TIMER_END_KEY);
-      if (!storedEnd) return;
-
-      const endTime = Number(storedEnd);
-      if (Number.isNaN(endTime) || endTime <= Date.now()) {
-        await AsyncStorage.removeItem(EXPOSURE_TIMER_END_KEY);
-        await cancelStoredExposureNotification();
-        setTimerEndTime(null);
-        return;
-      }
-
-      setTimerEndTime(endTime);
-      setNow(Date.now());
-    };
-
-    restoreTimer();
-  }, []);
-
-  useEffect(() => {
-    const interval = setInterval(() => {
-      setNow(Date.now());
-    }, 1000);
-
-    return () => clearInterval(interval);
-  }, []);
-
-  useEffect(() => {
-    const clearExpiredTimer = async () => {
-      if (timerEndTime == null) return;
-      if (timerEndTime > now) return;
-
-      await AsyncStorage.removeItem(EXPOSURE_TIMER_END_KEY);
-      await AsyncStorage.removeItem(EXPOSURE_TIMER_NOTIFICATION_ID_KEY);
-      setTimerEndTime(null);
-    };
-
-    clearExpiredTimer();
-  }, [timerEndTime, now]);
 
   return (
     <LinearGradient colors={colors} style={styles.container}>
