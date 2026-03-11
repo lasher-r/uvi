@@ -463,20 +463,6 @@ export default function UvIndexScreen() {
                 </Text>
                 <Text style={styles.cardSub}>Local time</Text>
               </BlurView>
-
-              <BlurView intensity={28} tint="dark" style={styles.smallCard}>
-                <Text style={styles.cardTitle}>Ozone</Text>
-                <Text style={styles.cardValue}>{current?.ozone?.toFixed(0) ?? '—'}</Text>
-                <Text style={styles.cardSub}>Dobson units</Text>
-              </BlurView>
-
-              <BlurView intensity={28} tint="dark" style={styles.smallCard}>
-                <Text style={styles.cardTitle}>Solar noon</Text>
-                <Text style={styles.cardValueSmall}>
-                  {formatLocalTime(current?.sun_info?.sun_times?.solarNoon)}
-                </Text>
-                <Text style={styles.cardSub}>Best light / strongest sun</Text>
-              </BlurView>
             </View>
 
             <BlurView intensity={28} tint="dark" style={styles.chartCard}>
