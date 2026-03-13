@@ -10,6 +10,8 @@ import {
     EXPOSURE_TIMER_NOTIFICATION_ID_KEY,
 } from './helpers';
 
+const EXPOSURE_TIMER_CHANNEL_ID = 'exposure-timer';
+
 export function useExposureTimer(st3?: number | null) {
   const [timerEndTime, setTimerEndTime] = useState<number | null>(null);
   const [now, setNow] = useState(Date.now());
@@ -17,10 +19,36 @@ export function useExposureTimer(st3?: number | null) {
   const timerSecondsLeft =
     timerEndTime != null ? Math.max(0, Math.ceil((timerEndTime - now) / 1000)) : null;
 
+  useEffect(() => {
+    const prepareNotifications = async () => {
+      if (Platform.OS === 'android') {
+        await Notifications.setNotificationChannelAsync(EXPOSURE_TIMER_CHANNEL_ID, {
+          name: 'Exposure Timer',
+          importance: Notifications.AndroidImportance.MAX,
+          sound: 'default',
+          vibrationPattern: [0, 250, 250, 250],
+          lockscreenVisibility: Notifications.AndroidNotificationVisibility.PUBLIC,
+        });
+      }
+    };
+
+    prepareNotifications();
+  }, []);
+
   const startExposureTimer = useCallback(async () => {
     if (st3 == null || st3 <= 0) {
       Alert.alert('Timer unavailable', 'Safe exposure time is not available right now.');
       return;
+    }
+
+    if (Platform.OS === 'android') {
+      await Notifications.setNotificationChannelAsync(EXPOSURE_TIMER_CHANNEL_ID, {
+        name: 'Exposure Timer',
+        importance: Notifications.AndroidImportance.MAX,
+        sound: 'default',
+        vibrationPattern: [0, 250, 250, 250],
+        lockscreenVisibility: Notifications.AndroidNotificationVisibility.PUBLIC,
+      });
     }
 
     const permissions = await Notifications.getPermissionsAsync();
@@ -46,12 +74,13 @@ export function useExposureTimer(st3?: number | null) {
     const notificationId = await Notifications.scheduleNotificationAsync({
       content: {
         title: 'UV timer finished',
-        body: 'Your Skin Type I exposure timer has ended.',
-        sound: true,
+        body: 'Your low-burn exposure timer has ended.',
+        sound: 'default',
       },
       trigger: {
         type: Notifications.SchedulableTriggerInputTypes.DATE,
         date: new Date(endTime),
+        channelId: EXPOSURE_TIMER_CHANNEL_ID,
       },
     });
 
@@ -65,20 +94,8 @@ export function useExposureTimer(st3?: number | null) {
   const cancelExposureTimer = useCallback(async () => {
     await cancelStoredExposureNotification();
     await AsyncStorage.removeItem(EXPOSURE_TIMER_END_KEY);
+    await AsyncStorage.removeItem(EXPOSURE_TIMER_NOTIFICATION_ID_KEY);
     setTimerEndTime(null);
-  }, []);
-
-  useEffect(() => {
-    const prepareNotifications = async () => {
-      if (Platform.OS === 'android') {
-        await Notifications.setNotificationChannelAsync('default', {
-          name: 'default',
-          importance: Notifications.AndroidImportance.MAX,
-        });
-      }
-    };
-
-    prepareNotifications();
   }, []);
 
   useEffect(() => {
@@ -99,7 +116,7 @@ export function useExposureTimer(st3?: number | null) {
     };
 
     restoreTimer();
-  }, []);
+  }, [cancelExposureTimer]);
 
   useEffect(() => {
     const interval = setInterval(() => {
