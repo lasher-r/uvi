@@ -22,7 +22,10 @@ import {
   formatShortHour,
   formatTimer,
   getBackgroundColors,
-  getUvMeta
+  getUvMeta,
+  isUvCacheFresh,
+  loadUvCache,
+  saveUvCache,
 } from '../components/uv/helpers';
 
 import ChartCard from '../components/uv/ChartCard';
@@ -85,55 +88,73 @@ const nextHours = useMemo(() => {
 
 
   const loadData = useCallback(async (isRefresh = false) => {
-    try {
-      setError(null);
-      if (isRefresh) setRefreshing(true);
-      else setLoading(true);
+  try {
+    setError(null);
 
-      let nextLocation = FALLBACK_LOCATION;
+    if (isRefresh) setRefreshing(true);
+    else setLoading(true);
 
-      const permission = await Location.requestForegroundPermissionsAsync();
-      if (permission.status === 'granted') {
-        const position = await Location.getCurrentPositionAsync({
-          accuracy: Location.Accuracy.Balanced,
-        });
+    if (!isRefresh) {
+      const cached = await loadUvCache<
+        CurrentUvResponse['result'],
+        ForecastPoint[],
+        LocationCoords
+      >();
 
-        const reverse = await Location.reverseGeocodeAsync({
-          latitude: position.coords.latitude,
-          longitude: position.coords.longitude,
-        });
-
-        const place = reverse[0];
-        nextLocation = {
-          latitude: position.coords.latitude,
-          longitude: position.coords.longitude,
-          altitude: Math.round(position.coords.altitude ?? 0),
-          label: [place?.city, place?.region].filter(Boolean).join(', ') || 'Current location',
-        };
+      if (cached && isUvCacheFresh(cached.savedAt)) {
+        setCurrent(cached.current);
+        setForecast(cached.forecast);
+        setCoords(cached.location);
+        return;
       }
-
-      setCoords(nextLocation);
-
-      const baseParams = {
-        lat: nextLocation.latitude,
-        lng: nextLocation.longitude,
-        alt: nextLocation.altitude,
-      };
-
-      const [currentResponse, forecastResponse] = await Promise.all([
-        fetchOpenUv<CurrentUvResponse>('/uv', baseParams),
-        fetchOpenUv<ForecastResponse>('/forecast', baseParams),
-      ]);
-
-      setCurrent(currentResponse.result);
-      setForecast(forecastResponse.result);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Something went wrong');
-    } finally {
-      setLoading(false);
-      setRefreshing(false);
     }
-  }, []);
+
+    let nextLocation = FALLBACK_LOCATION;
+
+    const permission = await Location.requestForegroundPermissionsAsync();
+    if (permission.status === 'granted') {
+      const position = await Location.getCurrentPositionAsync({
+        accuracy: Location.Accuracy.Balanced,
+      });
+
+      const reverse = await Location.reverseGeocodeAsync({
+        latitude: position.coords.latitude,
+        longitude: position.coords.longitude,
+      });
+
+      const place = reverse[0];
+      nextLocation = {
+        latitude: position.coords.latitude,
+        longitude: position.coords.longitude,
+        altitude: Math.round(position.coords.altitude ?? 0),
+        label: [place?.city, place?.region].filter(Boolean).join(', ') || 'Current location',
+      };
+    }
+
+    setCoords(nextLocation);
+
+    const baseParams = {
+      lat: nextLocation.latitude,
+      lng: nextLocation.longitude,
+      alt: nextLocation.altitude,
+    };
+
+    const [currentResponse, forecastResponse] = await Promise.all([
+      fetchOpenUv<CurrentUvResponse>('/uv', baseParams),
+      fetchOpenUv<ForecastResponse>('/forecast', baseParams),
+    ]);
+
+    setCurrent(currentResponse.result);
+    setForecast(forecastResponse.result);
+
+    await saveUvCache(currentResponse.result, forecastResponse.result, nextLocation);
+  } catch (err) {
+    setError(err instanceof Error ? err.message : 'Something went wrong');
+  } finally {
+    setLoading(false);
+    setRefreshing(false);
+  }
+}, []);
 
   useEffect(() => {
     loadData();

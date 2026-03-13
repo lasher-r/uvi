@@ -9,7 +9,14 @@ export const OPENUV_BASE_URL = 'https://api.openuv.io/api/v1';
 
 export const EXPOSURE_TIMER_END_KEY = 'uv-exposure-timer-end';
 export const EXPOSURE_TIMER_NOTIFICATION_ID_KEY = 'uv-exposure-timer-notification-id';
-const USE_MOCK_UV_DATA = true;
+
+export const UV_CACHE_KEY = 'uv-cache-current';
+export const UV_FORECAST_CACHE_KEY = 'uv-cache-forecast';
+export const UV_CACHE_SAVED_AT_KEY = 'uv-cache-saved-at';
+export const UV_CACHE_LOCATION_KEY = 'uv-cache-location';
+export const UV_CACHE_MAX_AGE_MS = 1000 * 60 * 60; // 60 minutes
+
+const USE_MOCK_UV_DATA = false;
 
 const UV_LEVELS = [
   { max: 2, label: 'Low', advice: 'Nice time to be outside.' },
@@ -84,7 +91,7 @@ export async function fetchOpenUv<T>(path: string, params: Record<string, string
 
     throw new Error(`No mock data defined for path: ${path}`);
   }
-  
+
   if (!OPENUV_API_KEY) {
     throw new Error('Missing EXPO_PUBLIC_OPENUV_API_KEY');
   }
@@ -116,4 +123,50 @@ export async function cancelStoredExposureNotification() {
     await Notifications.cancelScheduledNotificationAsync(notificationId);
     await AsyncStorage.removeItem(EXPOSURE_TIMER_NOTIFICATION_ID_KEY);
   }
+}
+
+export async function saveUvCache(current: unknown, forecast: unknown, location: unknown) {
+  const now = Date.now();
+
+  await AsyncStorage.multiSet([
+    [UV_CACHE_KEY, JSON.stringify(current)],
+    [UV_FORECAST_CACHE_KEY, JSON.stringify(forecast)],
+    [UV_CACHE_LOCATION_KEY, JSON.stringify(location)],
+    [UV_CACHE_SAVED_AT_KEY, String(now)],
+  ]);
+}
+
+export async function loadUvCache<TCurrent, TForecast, TLocation>() {
+  const entries = await AsyncStorage.multiGet([
+    UV_CACHE_KEY,
+    UV_FORECAST_CACHE_KEY,
+    UV_CACHE_LOCATION_KEY,
+    UV_CACHE_SAVED_AT_KEY,
+  ]);
+
+  const currentRaw = entries[0][1];
+  const forecastRaw = entries[1][1];
+  const locationRaw = entries[2][1];
+  const savedAtRaw = entries[3][1];
+
+  if (!currentRaw || !forecastRaw || !locationRaw || !savedAtRaw) {
+    return null;
+  }
+
+  const savedAt = Number(savedAtRaw);
+
+  if (Number.isNaN(savedAt)) {
+    return null;
+  }
+
+  return {
+    current: JSON.parse(currentRaw) as TCurrent,
+    forecast: JSON.parse(forecastRaw) as TForecast,
+    location: JSON.parse(locationRaw) as TLocation,
+    savedAt,
+  };
+}
+
+export function isUvCacheFresh(savedAt: number) {
+  return Date.now() - savedAt < UV_CACHE_MAX_AGE_MS;
 }
